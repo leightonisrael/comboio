@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -222,23 +223,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: s.knownCount == 0 ? null : s.forgetAll,
               ),
             ]),
-            _Section('PROJETO', [
-              Text(
-                'O Comboio é gratuito, sem anúncios e de código aberto. '
-                'Quem quiser ajudar a manter o projeto encontra como no site.',
-                style: Ty.body.copyWith(color: p.textDim),
-              ),
-              const SizedBox(height: Sp.md),
-              BigButton(
-                label: 'Apoie o projeto',
-                kind: BigButtonKind.quiet,
-                height: Touch.min,
-                onPressed: () => launchUrl(
-                  Uri.parse('https://leightonisrael.github.io/comboio/#apoie'),
-                  mode: LaunchMode.externalApplication,
-                ).catchError((_) => false),
-              ),
-            ]),
+            // No iPhone o botão fica de fora: a App Store não aceita link para
+            // doação fora da loja. O site continua trazendo a seção Apoie.
+            if (defaultTargetPlatform != TargetPlatform.iOS)
+              _Section('PROJETO', [
+                Text(
+                  'O Comboio é gratuito, sem anúncios e de código aberto. '
+                  'Quem quiser ajudar a manter o projeto encontra como no site.',
+                  style: Ty.body.copyWith(color: p.textDim),
+                ),
+                const SizedBox(height: Sp.md),
+                BigButton(
+                  label: 'Apoie o projeto',
+                  kind: BigButtonKind.quiet,
+                  height: Touch.min,
+                  onPressed: () => launchUrl(
+                    Uri.parse(
+                      'https://leightonisrael.github.io/comboio/#apoie',
+                    ),
+                    mode: LaunchMode.externalApplication,
+                  ).catchError((_) => false),
+                ),
+              ]),
             const SizedBox(height: Sp.md),
             Text(
               // O Flutter injeta nome e número da versão na compilação.
