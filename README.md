@@ -27,7 +27,7 @@ Capacete A ──Bluetooth── Celular A ══ Wi-Fi local (hotspot) ══ C
 
 ## Onde baixar
 
-Versão atual: **0.1.3**, enviada para revisão nas duas lojas em 27/11/2026. Os links passam a funcionar quando for aprovada.
+Versão atual: **0.2.0**. Já está no Google Play; na App Store a análise está em andamento e o link passa a funcionar quando a Apple aprovar.
 
 | Loja | Link |
 |---|---|

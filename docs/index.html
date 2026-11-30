@@ -136,27 +136,32 @@ footer a{color:var(--dim)}
 .s-link b i{width:1.5cqw;border-radius:.4cqw;background:var(--live)}
 .s-link b i:nth-child(1){height:1.5cqw}.s-link b i:nth-child(2){height:2.7cqw}.s-link b i:nth-child(3){height:4cqw}.s-link b i:nth-child(4){height:5.3cqw}
 .s-link span{padding-bottom:.6cqw}
-.s-self{display:flex;align-items:center;gap:4.6cqw;height:16.6cqw;padding:0 4.6cqw 0 4cqw;border-radius:5cqw;background:var(--surface);border:.3cqw solid var(--border)}
-.s-self .dot{width:3.7cqw;height:3.7cqw;border-radius:50%;background:var(--accent);flex:none}
-.s-self .who{flex:1}
-.s-self small{display:block;margin-bottom:1.5cqw;font:700 3.3cqw/1 var(--body);letter-spacing:.03em;color:var(--dim)}
-.s-self .st{display:grid;font-size:5.4cqw;white-space:nowrap}
-.s-self .st .on{color:var(--text)}
-.s-self .st .off{color:var(--live)}
-.s-vol{display:flex;align-items:center;gap:5.6cqw}
-.s-vol .k{flex:none;width:14.8cqw;height:14.8cqw;border-radius:3.6cqw;background:var(--high);display:grid;place-items:center}
-.s-vol .k svg{width:6.4cqw;height:6.4cqw}
-.s-track{flex:1;position:relative;height:2.6cqw;border-radius:2cqw;background:var(--accent) radial-gradient(circle,rgba(10,11,13,.4) .55cqw,transparent .6cqw) 0 50%/4.95cqw 100% repeat-x;margin-right:3.7cqw}
-.s-track::after{content:"";position:absolute;right:-3.7cqw;top:50%;width:7.4cqw;height:7.4cqw;margin-top:-3.7cqw;border-radius:50%;background:#fff}
-.s-ctl{display:flex;gap:3.7cqw}
-.s-mode{flex:0 0 35.5cqw;height:16.6cqw;border-radius:4.4cqw;background:var(--high);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;font-size:5.4cqw;color:var(--accent)}
-.s-mode small{font:700 3.3cqw/1 var(--body);letter-spacing:.03em;color:var(--dim)}
-.s-mute{flex:1;height:16.6cqw;border-radius:4.4cqw;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;gap:3.4cqw;font-size:5.4cqw}
-.s-mute svg{width:7cqw;height:7cqw}
+.s-net{margin-top:2.4cqw;text-transform:none;font:700 3.1cqw/1 var(--body);letter-spacing:.03em;color:var(--dim)}
+.s-snd{padding:2.6cqw 3cqw 2.2cqw;border-radius:4.4cqw;background:var(--surface);border:.3cqw solid var(--border);font:700 3.1cqw/1 var(--body);letter-spacing:.03em}
+.s-row+.s-row{margin-top:1.4cqw;padding-top:2.6cqw;border-top:.3cqw solid var(--border)}
+.s-lab{display:flex;align-items:center;gap:2cqw;color:var(--dim);white-space:nowrap}
+.s-lab b{margin-left:auto;font-weight:700;color:var(--text)}
+.s-lab .on{color:var(--dim)}.s-lab .off{color:var(--live)}
+.s-lab .sw>*{justify-self:start}
+.s-sl{display:flex;align-items:center;height:11cqw;margin-top:1cqw}
+.s-sl .k{flex:none;width:11cqw;height:11cqw;border-radius:3cqw;background:var(--high);display:grid;place-items:center}
+.s-sl .k.bare{width:8cqw;background:none}
+.s-sl .k svg{width:5.4cqw;height:5.4cqw}
+.s-meter{flex:none;position:relative;width:1.8cqw;height:9cqw;border-radius:1cqw;background:var(--high);overflow:hidden}
+.s-meter i{position:absolute;inset:0;border-radius:1cqw;background:var(--live);transform-origin:bottom;opacity:0;animation:stB 8s linear infinite,wv .5s ease-in-out infinite}
+.s-track{flex:1;position:relative;height:2.4cqw;border-radius:2cqw;background:var(--high);margin:0 8.5cqw 0 5.6cqw}
+.s-track::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);border-radius:2cqw;background:var(--accent)}
+.s-track::after{content:"";position:absolute;left:var(--v,0%);top:50%;width:7.4cqw;height:7.4cqw;margin:-3.7cqw 0 0 -3.7cqw;border-radius:50%;background:#fff}
+.s-meter+.s-track{margin-left:7.8cqw}
+.s-acts{display:flex;gap:1.9cqw}
+.s-acts div{flex:1;height:14.8cqw;border-radius:3.6cqw;background:var(--high);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;font:700 3.1cqw/1 var(--body);letter-spacing:.03em}
+.s-acts div:first-child span{color:var(--accent)}
+.s-acts svg{width:6cqw;height:6cqw}
+.s-mute{height:16.6cqw;border-radius:4.4cqw;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;gap:3.4cqw;font-size:5.2cqw;white-space:nowrap}
+.s-mute svg{width:6.4cqw;height:6.4cqw}
 /* troca de estado: metade do ciclo o Léo fala, na outra metade você transmite */
 .sw{display:grid}
 .sw>*{grid-area:1/1;justify-self:center}
-.s-self .sw>*{justify-self:start}
 .on{opacity:1;animation:stA 8s linear infinite}
 .off{opacity:0;animation:stB 8s linear infinite}
 .wv{display:flex;align-items:center;justify-content:center;gap:1.6cqw;height:7cqw;color:#3DA9FF}
@@ -164,9 +169,6 @@ footer a{color:var(--dim)}
 .wv.bars i{height:6.6cqw;animation:wv .8s ease-in-out infinite}
 .wv.bars i:nth-child(1){animation-delay:-.55s;height:3cqw}.wv.bars i:nth-child(2){animation-delay:-.2s;height:5cqw}.wv.bars i:nth-child(3){animation-delay:-.4s}.wv.bars i:nth-child(4){animation-delay:-.1s;height:5cqw}.wv.bars i:nth-child(5){animation-delay:-.65s;height:3cqw}
 @keyframes wv{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
-.s-self .wv{color:var(--accent)}
-.s-self .wv.bars{opacity:0;animation:stB 8s linear infinite}
-.s-self .wv.dots{opacity:1;animation:stA 8s linear infinite}
 
 /* diagrama: a voz vai de A para B e depois de B para A (ciclo de 8 s) */
 .wire b{position:relative;overflow:hidden}
@@ -228,15 +230,15 @@ footer a{color:var(--dim)}
     <div>
       <div class="eyebrow">Intercomunicador para motociclistas</div>
       <h1>Fale de capacete a capacete, <span>sem internet</span>.</h1>
-      <p class="lead">O Comboio usa o celular e o headset Bluetooth que você já tem. Os celulares conversam direto pelo Wi-Fi ou pelo hotspot de um deles: funciona na estrada, sem sinal de operadora.</p>
+      <p class="lead">O Comboio usa o celular e o headset Bluetooth que você já tem. Os celulares conversam direto pelo Wi-Fi ou pelo hotspot de um deles: voz, mensagens e música para o grupo, na estrada e sem sinal de operadora.</p>
       <div class="cta">
         <a class="btn primary" href="https://play.google.com/store/apps/details?id=com.leightonisrael.comboio">Google Play</a>
         <a class="btn ghost" href="https://apps.apple.com/app/id6840040174">App Store</a>
       </div>
-      <p class="note">Gratuito, sem cadastro e sem anúncios. A versão 0.1.3 está em análise nas duas lojas; os links passam a funcionar assim que for aprovada.</p>
+      <p class="note">Gratuito, sem cadastro e sem anúncios. Já está no Google Play. Na App Store a análise está em andamento; o link passa a funcionar assim que a Apple aprovar.</p>
     </div>
     <div class="stage">
-      <div class="phone live" role="img" aria-label="Tela da sala do Comboio: o piloto Léo falando, depois você transmitindo, com volume e botão de silenciar">
+      <div class="phone live" role="img" aria-label="Tela da sala do Comboio: o piloto Léo falando, depois você transmitindo, com os volumes de ouvir e da sua voz, atalhos de chat e música e botão de silenciar">
         <div class="scr" aria-hidden="true">
           <div class="s-head">
             <div class="s-exit"><svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>Sair</div>
@@ -250,17 +252,25 @@ footer a{color:var(--dim)}
             </div>
             <div class="s-state sw"><span class="on">Falando</span><span class="off">Conectado</span></div>
             <div class="s-link"><b><i></i><i></i><i></i><i></i></b><span>LINK 4/4</span></div>
+            <div class="s-net">REDE 12 ms · BUFFER 80 ms</div>
           </div>
-          <div class="s-self">
-            <span class="dot"></span>
-            <div class="who"><small>VOCÊ · ISRAEL</small><div class="st sw"><span class="on">Aguardando voz</span><span class="off">Transmitindo</span></div></div>
-            <div class="sw"><div class="wv dots"><i></i><i></i><i></i><i></i><i></i></div><div class="wv bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="s-snd">
+            <div class="s-row">
+              <div class="s-lab">OUVIR OS OUTROS<b>100%</b></div>
+              <div class="s-sl"><span class="k"><svg viewBox="0 0 24 24"><path d="M12 1a9 9 0 0 0-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7a9 9 0 0 0-9-9z"/></svg></span><span class="s-track" style="--v:34%"></span></div>
+            </div>
+            <div class="s-row">
+              <div class="s-lab">MINHA VOZ<span class="sw"><span class="on">AGUARDANDO VOZ</span><span class="off">TRANSMITINDO</span></span><b>100%</b></div>
+              <div class="s-sl"><span class="k bare"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></span><span class="s-meter"><i></i></span><span class="s-track"></span></div>
+            </div>
           </div>
-          <div class="s-vol"><span class="k"><svg viewBox="0 0 24 24"><path d="M18.5 12A4.5 4.5 0 0 0 16 7.97v8.05A4.5 4.5 0 0 0 18.5 12zM5 9v6h4l5 5V4L9 9H5z"/></svg></span><span class="s-track"></span><span class="k"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg></span></div>
-          <div class="s-ctl">
-            <div class="s-mode"><small>MODO</small>Aberto</div>
-            <div class="s-mute"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>Silenciar</div>
+          <div class="s-acts">
+            <div><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="4"/><path d="M9 15c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm7.76-9.64l-1.68 1.69c.84 1.18.84 2.71 0 3.89l1.68 1.69c2.02-2.02 2.02-5.07 0-7.27zM20.07 2l-1.63 1.63c2.77 3.02 2.77 7.56 0 10.74L20.07 16c3.9-3.89 3.91-9.95 0-14z"/></svg><span>ABERTO</span></div>
+            <div><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg><span>CHAT</span></div>
+            <div><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg><span>MÚSICA</span></div>
+            <div><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg><span>VIVA-VOZ</span></div>
           </div>
+          <div class="s-mute"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>Silenciar microfone</div>
         </div>
       </div>
     </div>
@@ -304,17 +314,22 @@ footer a{color:var(--dim)}
     <div class="grid">
       <div class="card"><h3>Sem internet</h3><p>Nada passa por servidor. Funciona só com o hotspot de um celular, mesmo sem chip ou sem sinal.</p></div>
       <div class="card"><h3>Grupo</h3><p>Mais de dois pilotos na mesma sala, todos ouvindo todos.</p></div>
+      <div class="card"><h3>Volume além do limite</h3><p>Fone baixo? Aumente os outros até 300%. E reforce a sua voz para chegar mais alta no capacete de todo mundo.</p></div>
+      <div class="card"><h3>Mensagens</h3><p>Chat da sala com respostas prontas de um toque, como "Vamos parar". O app pode ler em voz alta o que chega.</p></div>
+      <div class="card"><h3>Música da sala</h3><p>Um piloto escolhe as faixas do celular e todos ouvem juntos. A música abaixa sozinha quando alguém fala.</p></div>
       <div class="card"><h3>Aberto ou apertar para falar</h3><p>Microfone sempre aberto, ou um botão grande de apertar para falar quando o vento atrapalha.</p></div>
       <div class="card"><h3>Capacete ou alto-falante</h3><p>O som sai no headset. Um toque muda para o viva-voz do celular quando você para.</p></div>
       <div class="card"><h3>Avisos por voz</h3><p>O app fala quando alguém entra, sai ou perde o sinal. Você não precisa olhar a tela.</p></div>
       <div class="card"><h3>Android e iPhone</h3><p>Os dois sistemas conversam entre si na mesma sala.</p></div>
     </div>
     <div class="shots" tabindex="0" aria-label="Telas do aplicativo">
+      <figure><img src="img/1-sala.png" width="1080" height="2160" loading="lazy" alt="Sala com um piloto falando, volumes e atalhos"><figcaption>Conversa a dois</figcaption></figure>
+      <figure><img src="img/4-grupo.png" width="1080" height="2160" loading="lazy" alt="Sala com vários pilotos"><figcaption>Grupo</figcaption></figure>
+      <figure><img src="img/8-mensagens.png" width="1080" height="2160" loading="lazy" alt="Chat da sala com respostas prontas"><figcaption>Mensagens</figcaption></figure>
+      <figure><img src="img/9-musica.png" width="1080" height="2160" loading="lazy" alt="Música da sala com a fila de faixas"><figcaption>Música da sala</figcaption></figure>
+      <figure><img src="img/5-ptt.png" width="1080" height="2160" loading="lazy" alt="Modo apertar para falar"><figcaption>Apertar para falar</figcaption></figure>
       <figure><img src="img/2-home.png" width="1080" height="2160" loading="lazy" alt="Tela inicial com as salas encontradas na rede"><figcaption>Salas na rede</figcaption></figure>
       <figure><img src="img/3-como-conectar.png" width="1080" height="2160" loading="lazy" alt="Tela que explica como conectar os celulares"><figcaption>Como conectar</figcaption></figure>
-      <figure><img src="img/1-sala.png" width="1080" height="2160" loading="lazy" alt="Sala com um piloto falando"><figcaption>Conversa a dois</figcaption></figure>
-      <figure><img src="img/4-grupo.png" width="1080" height="2160" loading="lazy" alt="Sala com vários pilotos"><figcaption>Grupo</figcaption></figure>
-      <figure><img src="img/5-ptt.png" width="1080" height="2160" loading="lazy" alt="Modo apertar para falar"><figcaption>Apertar para falar</figcaption></figure>
     </div>
   </div>
 </section>
@@ -329,13 +344,14 @@ footer a{color:var(--dim)}
         <ul>
           <li>O alcance é o do Wi-Fi entre os celulares: algumas dezenas de metros. É para piloto e garupa ou motos rodando próximas.</li>
           <li>Durante a conversa, a música toca com qualidade de ligação. É uma limitação do Bluetooth dos capacetes.</li>
+          <li>Mensagens e música da sala precisam da versão 0.2.0 em todos os celulares. Quem está na versão antiga só tem a voz.</li>
           <li>Se o grupo se espalhar, a conversa cai e volta sozinha quando reaproximar.</li>
         </ul>
       </div>
       <div class="card">
         <h3>Privacidade</h3>
         <ul>
-          <li>O áudio vai direto de um celular para o outro, criptografado.</li>
+          <li>Voz, mensagens e música vão direto de um celular para o outro, criptografadas.</li>
           <li>Nada é gravado e nada é enviado para a internet.</li>
           <li>Sem cadastro, sem anúncios, sem rastreamento.</li>
         </ul>
@@ -349,7 +365,7 @@ footer a{color:var(--dim)}
 
 <footer>
   <div class="wrap">
-    <span>Comboio 0.1.3 · © 2026 Israel Leighton</span>
+    <span>Comboio 0.2.0 · © 2026 Israel Leighton</span>
     <span>
       <a href="https://github.com/leightonisrael/comboio">Código no GitHub</a> ·
       <a href="https://github.com/leightonisrael/comboio/issues">Suporte</a> ·
