@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../core/settings_store.dart';
@@ -219,6 +220,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 kind: BigButtonKind.quiet,
                 height: Touch.min,
                 onPressed: s.knownCount == 0 ? null : s.forgetAll,
+              ),
+            ]),
+            _Section('PROJETO', [
+              Text(
+                'O Comboio é gratuito, sem anúncios e de código aberto. '
+                'Quem quiser ajudar a manter o projeto encontra como no site.',
+                style: Ty.body.copyWith(color: p.textDim),
+              ),
+              const SizedBox(height: Sp.md),
+              BigButton(
+                label: 'Apoie o projeto',
+                kind: BigButtonKind.quiet,
+                height: Touch.min,
+                onPressed: () => launchUrl(
+                  Uri.parse('https://leightonisrael.github.io/comboio/#apoie'),
+                  mode: LaunchMode.externalApplication,
+                ).catchError((_) => false),
               ),
             ]),
             const SizedBox(height: Sp.md),
