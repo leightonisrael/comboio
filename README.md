@@ -34,6 +34,15 @@ Versão atual: **0.1.3**, enviada para revisão nas duas lojas em 27/11/2026. Os
 | Google Play | https://play.google.com/store/apps/details?id=com.leightonisrael.comboio |
 | App Store | https://apps.apple.com/app/id6840040174 |
 
+## Além da voz (versão 0.2.0, ainda não publicada nas lojas)
+
+- **Volume com reforço:** o controle da sala vai até 300%. Até 100% é o volume normal; acima disso o app amplifica a voz dos outros (pode distorcer).
+- **Mensagens:** texto entre os pilotos da sala, com respostas prontas de um toque. O app lê a mensagem em voz alta no capacete.
+- **Música da sala:** um piloto escolhe arquivos de áudio do celular, o app copia para os outros pela rede local e todos ouvem a mesma faixa no mesmo ponto. A música abaixa sozinha quando alguém fala. Só arquivos; aplicativos de streaming não entram.
+- **Atraso menor e medido:** buffer de áudio limitado, Wi-Fi sem economia de energia durante a sala (Android) e, embaixo de cada piloto, quanto do atraso vem da rede e do buffer.
+
+Chat e música usam um canal de dados novo. Quem ainda está na 0.1.3 continua conversando por voz, mas não recebe mensagens nem música.
+
 ## Estado atual
 
 | Parte | Situação |

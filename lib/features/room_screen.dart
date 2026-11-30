@@ -6,6 +6,8 @@ import '../core/room_controller.dart';
 import '../core/settings_store.dart';
 import '../design/tokens.dart';
 import '../design/widgets.dart';
+import 'chat_screen.dart';
+import 'music_screen.dart';
 import 'settings_screen.dart';
 
 class RoomScreen extends StatelessWidget {
@@ -101,6 +103,10 @@ class RoomScreen extends StatelessWidget {
                           ? _Waiting(room: room)
                           : _PilotArea(pilots: pilots),
                     ),
+                    if (room.phase != RoomPhase.starting) ...[
+                      const SizedBox(height: Sp.md),
+                      _Extras(room: room),
+                    ],
                     const SizedBox(height: Sp.md),
                     Rise(
                       delay: const Duration(milliseconds: 120),
@@ -328,6 +334,136 @@ class _PilotArea extends StatelessWidget {
   }
 }
 
+/// Onde o atraso está: ida e volta na rede e espera no buffer de áudio.
+/// O que sobra para chegar ao que se ouve é do Bluetooth do capacete.
+String _delayText(PilotView v) {
+  if (v.state != LinkState.connected || v.rttMs < 0) return '';
+  final net = 'REDE ${v.rttMs} ms';
+  return v.bufferMs < 0 ? net : '$net · BUFFER ${v.bufferMs} ms';
+}
+
+/// Atalhos para as mensagens e para a música da sala.
+class _Extras extends StatelessWidget {
+  const _Extras({required this.room});
+
+  final RoomController room;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final music = room.music;
+    final track = music.current;
+    final musicLabel = music.active && track != null
+        ? track.name.toUpperCase()
+        : 'MÚSICA';
+
+    Widget tile({
+      required IconData icon,
+      required String label,
+      required String semantics,
+      required Widget page,
+      required bool lit,
+      int badge = 0,
+    }) {
+      return Expanded(
+        child: Semantics(
+          button: true,
+          label: semantics,
+          child: Material(
+            color: p.surfaceHigh,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Rd.sm),
+              side: lit
+                  ? BorderSide(color: p.accent, width: 2)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => page)),
+              child: SizedBox(
+                height: Touch.min,
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.sm + Sp.xs),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 28,
+                          color: lit ? p.accentText : p.text,
+                        ),
+                        const SizedBox(width: Sp.sm),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Ty.button.copyWith(
+                              color: p.text,
+                              fontSize: 19,
+                            ),
+                          ),
+                        ),
+                        if (badge > 0) ...[
+                          const SizedBox(width: Sp.sm),
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 28),
+                            height: 28,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            decoration: BoxDecoration(
+                              color: p.accent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              badge > 99 ? '99+' : '$badge',
+                              style: Ty.label.copyWith(color: p.onAccent),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        tile(
+          icon: Icons.chat_bubble_rounded,
+          label: 'MENSAGENS',
+          semantics: room.unread > 0
+              ? 'Mensagens, ${room.unread} não lidas'
+              : 'Mensagens',
+          page: const ChatScreen(),
+          lit: room.unread > 0,
+          badge: room.unread,
+        ),
+        const SizedBox(width: Sp.md),
+        tile(
+          icon: music.active && music.playing
+              ? Icons.graphic_eq_rounded
+              : Icons.music_note_rounded,
+          label: musicLabel,
+          semantics: music.active
+              ? 'Música da sala: $musicLabel'
+              : 'Música da sala',
+          page: const MusicScreen(),
+          lit: music.active,
+        ),
+      ],
+    );
+  }
+}
+
 ({Color color, String label, double pulse}) _linkLook(Palette p, PilotView v) {
   if (v.state == LinkState.connected) {
     if (v.muted) return (color: p.textDim, label: 'MUDO', pulse: 0);
@@ -400,6 +536,13 @@ class _PilotHero extends StatelessWidget {
             ),
           ],
         ),
+        if (_delayText(view).isNotEmpty) ...[
+          const SizedBox(height: Sp.xs),
+          Text(
+            _delayText(view),
+            style: Ty.label.copyWith(color: p.textDim),
+          ),
+        ],
       ],
     );
   }
@@ -442,6 +585,15 @@ class _PilotCard extends StatelessWidget {
           ),
           const SizedBox(height: Sp.sm),
           LinkBars(quality: view.quality, color: look.color),
+          if (_delayText(view).isNotEmpty) ...[
+            const SizedBox(height: Sp.xs),
+            Text(
+              _delayText(view),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ty.label.copyWith(color: p.textDim, fontSize: 12),
+            ),
+          ],
         ],
       ),
     );
@@ -522,6 +674,7 @@ class _VolumeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final boost = !room.deafened && room.volume > 1.001;
     return SizedBox(
       height: Touch.min,
       child: Row(
@@ -551,15 +704,25 @@ class _VolumeRow extends StatelessWidget {
               ),
             ),
           ),
+          // Até 100% é o volume normal; de 100% a 300% o app amplifica a voz.
           Expanded(
             child: Slider(
               value: room.deafened ? 0 : room.volume,
               min: 0,
-              max: 1,
-              divisions: 10,
+              max: 3,
+              divisions: 30,
+              activeColor: boost ? p.warn : null,
               semanticFormatterCallback: (v) =>
                   'Volume ${(v * 100).round()} por cento',
               onChanged: room.setVolume,
+            ),
+          ),
+          SizedBox(
+            width: 50,
+            child: Text(
+              room.deafened ? '0%' : '${(room.volume * 100).round()}%',
+              textAlign: TextAlign.center,
+              style: Ty.label.copyWith(color: boost ? p.warn : p.textDim),
             ),
           ),
           Semantics(

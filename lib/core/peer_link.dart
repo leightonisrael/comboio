@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -7,8 +8,13 @@ import 'protocol.dart';
 
 enum LinkState { connecting, connected, degraded, lost }
 
-/// Uma conexão WebRTC de áudio com um piloto, mais o canal de controle
-/// (heartbeat a cada 500 ms) usado para detectar perda de link rapidamente.
+/// Versão dos recursos do canal de dados que este app entende. Vai no
+/// heartbeat: quem anuncia 2 ou mais aceita chat e música.
+const kLinkCaps = 2;
+
+/// Uma conexão WebRTC de áudio com um piloto, mais dois canais de dados:
+/// o de controle (heartbeat a cada 500 ms, sem retransmissão), usado para
+/// detectar perda de link rapidamente, e o confiável, para chat e música.
 class PeerLink {
   PeerLink({
     required this.remoteId,
@@ -27,6 +33,25 @@ class PeerLink {
   final created = DateTime.now();
   RTCPeerConnection? pc;
   RTCDataChannel? _ctl;
+  RTCDataChannel? _data;
+
+  /// Mensagens e blocos de arquivo recebidos pelo canal confiável.
+  void Function(Map<String, dynamic> msg)? onData;
+  void Function(Uint8List bytes)? onBinary;
+
+  /// Recursos anunciados pelo outro lado (0 enquanto não chega heartbeat).
+  int remoteCaps = 0;
+
+  /// Ida e volta medida pelo heartbeat, em ms (-1 sem medida).
+  int rttMs = -1;
+
+  /// Atraso médio do buffer de áudio na última janela, em ms (-1 sem medida).
+  int bufferMs = -1;
+  double _jbDelay = 0;
+  double _jbCount = 0;
+  int _remoteTs = -1;
+  int _remoteTsAt = 0;
+  final _clock = Stopwatch()..start();
   MediaStreamTrack? remoteTrack;
   DateTime? lastSeen;
   bool remoteTx = false;
@@ -50,6 +75,11 @@ class PeerLink {
     final conn = await createPeerConnection({
       'iceServers': <dynamic>[],
       'sdpSemantics': 'unified-plan',
+      // Conversa ao vivo: melhor um corte curto do que acumular atraso. O
+      // buffer de áudio fica limitado a ~0,5 s e acelera para voltar ao alvo
+      // depois de uma rajada de pacotes atrasados.
+      'audioJitterBufferMaxPackets': 25,
+      'audioJitterBufferFastAccelerate': true,
     });
     if (_disposed) {
       await conn.close();
@@ -86,6 +116,20 @@ class PeerLink {
         lastSeen = DateTime.now();
         remoteTx = j['tx'] == true;
         remoteMuted = j['muted'] == true;
+        remoteCaps = (j['v'] as num?)?.toInt() ?? 1;
+        final ts = (j['ts'] as num?)?.toInt();
+        if (ts != null) {
+          _remoteTs = ts;
+          _remoteTsAt = _clock.elapsedMilliseconds;
+        }
+        final echo = (j['echo'] as num?)?.toInt() ?? -1;
+        if (echo >= 0) {
+          final hold = (j['hold'] as num?)?.toInt() ?? 0;
+          final rtt = _clock.elapsedMilliseconds - echo - hold;
+          if (rtt >= 0 && rtt < 5000) {
+            rttMs = rttMs < 0 ? rtt : ((rttMs * 3 + rtt) / 4).round();
+          }
+        }
         final seq = (j['seq'] as num?)?.toInt() ?? 0;
         if (_lastRemoteSeq >= 0 && seq > _lastRemoteSeq) {
           _expected += seq - _lastRemoteSeq;
@@ -94,6 +138,71 @@ class PeerLink {
         _lastRemoteSeq = seq;
       } catch (_) {}
     };
+    final dataInit = RTCDataChannelInit()
+      ..negotiated = true
+      ..id = 1
+      ..ordered = true;
+    final data = await conn.createDataChannel('data', dataInit);
+    _data = data;
+    data.onMessage = (m) {
+      if (m.isBinary) {
+        onBinary?.call(m.binary);
+        return;
+      }
+      try {
+        final j = jsonDecode(m.text);
+        if (j is Map) onData?.call(Map<String, dynamic>.from(j));
+      } catch (_) {}
+    };
+  }
+
+  /// O outro lado entende chat e música e o canal confiável está aberto.
+  bool get dataReady =>
+      remoteCaps >= kLinkCaps &&
+      _data?.state == RTCDataChannelState.RTCDataChannelOpen;
+
+  bool sendData(Map<String, dynamic> msg) {
+    final ch = _data;
+    if (ch == null || !dataReady) return false;
+    try {
+      ch.send(RTCDataChannelMessage(jsonEncode(msg)));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Envia um bloco de arquivo, esperando a fila do canal esvaziar para não
+  /// tomar a banda da voz. Retorna false se o link caiu.
+  Future<bool> sendBytes(Uint8List bytes) async {
+    final ch = _data;
+    if (ch == null) return false;
+    try {
+      var waited = 0;
+      while ((await ch.getBufferedAmount()) > 128 * 1024) {
+        if (_disposed || !dataReady || waited > 20000) return false;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        waited += 30;
+      }
+      if (_disposed || !dataReady) return false;
+      await ch.send(RTCDataChannelMessage.fromBinary(bytes));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Atualiza o atraso do buffer de áudio com os totais do getStats.
+  void feedJitterBuffer(double delaySeconds, double emitted) {
+    final dc = emitted - _jbCount;
+    if (dc >= 2000) {
+      bufferMs = ((delaySeconds - _jbDelay) / dc * 1000).round();
+      _jbDelay = delaySeconds;
+      _jbCount = emitted;
+    } else if (dc < 0) {
+      _jbDelay = delaySeconds;
+      _jbCount = emitted;
+    }
   }
 
   Future<void> makeOffer() async {
@@ -161,7 +270,16 @@ class PeerLink {
     try {
       ch.send(
         RTCDataChannelMessage(
-          jsonEncode({'seq': _seq++, 'tx': tx, 'muted': muted}),
+          jsonEncode({
+            'seq': _seq++,
+            'tx': tx,
+            'muted': muted,
+            'v': kLinkCaps,
+            'ts': _clock.elapsedMilliseconds,
+            if (_remoteTs >= 0) 'echo': _remoteTs,
+            if (_remoteTs >= 0)
+              'hold': _clock.elapsedMilliseconds - _remoteTsAt,
+          }),
         ),
       );
     } catch (_) {}
@@ -197,8 +315,13 @@ class PeerLink {
 
   Future<void> dispose() async {
     _disposed = true;
+    onData = null;
+    onBinary = null;
     try {
       await _ctl?.close();
+    } catch (_) {}
+    try {
+      await _data?.close();
     } catch (_) {}
     try {
       await pc?.close();

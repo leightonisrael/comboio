@@ -17,6 +17,12 @@ O app usa o microfone para transmitir a sua voz aos outros pilotos da mesma sala
 - O áudio **não é gravado** e **não é enviado para a internet** nem para qualquer servidor.
 - O microfone só é usado enquanto você está em uma sala. Ao sair da sala, a captura para.
 
+## Mensagens de texto e música da sala
+
+- As mensagens de texto vão **diretamente entre os celulares** da sala, criptografadas em trânsito, e ficam só na memória do app: somem quando você sai da sala.
+- Quando um piloto compartilha músicas, os arquivos escolhidos são copiados para os outros celulares da sala pela rede local e ficam em uma pasta temporária do app, apagada ao sair da sala ou quando a música é encerrada.
+- Nada disso passa pela internet nem por servidor.
+
 ## Dados guardados no aparelho
 
 O app guarda apenas no seu próprio celular:

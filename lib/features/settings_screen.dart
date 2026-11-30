@@ -148,6 +148,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: s.voiceAlerts,
                 onChanged: (v) => s.voiceAlerts = v,
               ),
+              _Toggle(
+                label: 'Ler em voz alta as mensagens que chegam',
+                value: s.readMessages,
+                onChanged: (v) => s.readMessages = v,
+              ),
             ]),
             _Section('TELA', [
               Text('Tema', style: Ty.label.copyWith(color: p.textDim)),

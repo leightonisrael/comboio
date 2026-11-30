@@ -9,6 +9,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -25,6 +27,14 @@ class MainActivity : FlutterActivity() {
                         bindWifi()
                         result.success(null)
                     }
+                    "lowLatencyWifi" -> {
+                        lowLatencyWifi(call.argument<Boolean>("on") ?: false)
+                        result.success(null)
+                    }
+                    "maxCallVolume" -> {
+                        maxCallVolume()
+                        result.success(null)
+                    }
                     "openSettings" -> {
                         openSettings(call.argument<String>("kind") ?: "app")
                         result.success(null)
@@ -35,6 +45,49 @@ class MainActivity : FlutterActivity() {
     }
 
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    /**
+     * Sem economia de energia no Wi-Fi durante a conversa: com ela o radio
+     * dorme entre os beacons e a voz chega em rajadas, com atraso.
+     */
+    private fun lowLatencyWifi(on: Boolean) {
+        try {
+            if (!on) {
+                wifiLock?.let { if (it.isHeld) it.release() }
+                wifiLock = null
+                return
+            }
+            if (wifiLock?.isHeld == true) return
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                @Suppress("DEPRECATION")
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = wm.createWifiLock(mode, "comboio:voz").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Volume de chamada no maximo (o reforco do app soma em cima dele). */
+    private fun maxCallVolume() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            // 6 = STREAM_BLUETOOTH_SCO, oculto na API mas usado pelos fones.
+            for (stream in intArrayOf(AudioManager.STREAM_VOICE_CALL, 6)) {
+                try {
+                    am.setStreamVolume(stream, am.getStreamMaxVolume(stream), 0)
+                } catch (_: Exception) {
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
 
     /**
      * Prende o trafego do app ao Wi-Fi enquanto ele existir. Em um Wi-Fi sem
@@ -72,6 +125,7 @@ class MainActivity : FlutterActivity() {
             cm.bindProcessToNetwork(null)
         } catch (_: Exception) {
         }
+        lowLatencyWifi(false)
         wifiCallback = null
         super.onDestroy()
     }

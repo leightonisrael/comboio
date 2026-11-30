@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'discovery.dart';
 import 'feedback_service.dart';
+import 'music_player.dart';
+import 'music_share.dart';
 import 'peer_link.dart';
 import 'platform_bridge.dart';
 import 'protocol.dart';
@@ -26,11 +30,59 @@ class PilotView {
   int quality = 0;
   bool everConnected = false;
   DateTime? lostSince;
+
+  /// O app dele aceita chat e música (versões antigas só têm voz).
+  bool data = false;
+
+  /// Ida e volta na rede e espera no buffer de áudio, em ms (-1 sem medida).
+  int rttMs = -1;
+  int bufferMs = -1;
 }
 
+class ChatMessage {
+  ChatMessage({
+    required this.id,
+    required this.fromId,
+    required this.name,
+    required this.color,
+    required this.text,
+    required this.at,
+    required this.mine,
+  });
+
+  final String id;
+  final String fromId;
+  final String name;
+  final int color;
+  final String text;
+  final DateTime at;
+  final bool mine;
+}
+
+const kMaxChatChars = 280;
+
+/// Respostas prontas: um toque, sem digitar de luva.
+const kQuickReplies = [
+  'Vamos parar',
+  'Preciso abastecer',
+  'Tudo certo',
+  'Devagar',
+  'Perigo na pista',
+  'Me esperem',
+];
+
 /// Orquestra a sala: sinalização, conexões de áudio, VOX/PTT, reconexão e avisos.
-class RoomController extends ChangeNotifier {
-  RoomController(this.settings, this.feedback, this.platform);
+class RoomController extends ChangeNotifier implements MusicTransport {
+  RoomController(this.settings, this.feedback, this.platform) {
+    volume = settings.volume;
+    music = MusicShare(
+      selfId: settings.peerId,
+      transport: this,
+      createPlayer: JustMusicPlayer.new,
+      tempDir: _musicDir,
+      onChanged: notifyListeners,
+    )..volume = settings.musicVolume;
+  }
 
   final Settings settings;
   final FeedbackService feedback;
@@ -60,6 +112,15 @@ class RoomController extends ChangeNotifier {
   bool transmitting = false;
   double localLevel = 0;
   double volume = 1.0;
+
+  /// Mensagens de texto desta sala (somem ao sair) e quantas não foram lidas.
+  final chat = <ChatMessage>[];
+  int unread = 0;
+  bool chatOpen = false;
+
+  late final MusicShare music;
+  final _dataReady = <String, PeerLink>{};
+
   HelmetStatus helmet = const HelmetStatus.unknown();
 
   final _links = <String, PeerLink>{};
@@ -72,6 +133,7 @@ class RoomController extends ChangeNotifier {
   int _ticks = 0;
   bool _statsBusy = false;
   DateTime _voxHold = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _duckHold = DateTime.fromMillisecondsSinceEpoch(0);
   int _session = 0;
 
   PeerInfo get _self => PeerInfo(
@@ -198,6 +260,7 @@ class RoomController extends ChangeNotifier {
     });
     await platform.routeToHelmet();
     await platform.keepScreenOn(settings.keepScreenOn);
+    await platform.lowLatencyWifi(true);
     muted = false;
     deafened = false;
     speaker = false;
@@ -232,8 +295,13 @@ class RoomController extends ChangeNotifier {
       await l.dispose();
     }
     _links.clear();
+    _dataReady.clear();
     _lastOffer.clear();
     pilots.clear();
+    await music.dispose();
+    chat.clear();
+    unread = 0;
+    chatOpen = false;
     try {
       await sig?.close();
     } catch (_) {}
@@ -250,6 +318,7 @@ class RoomController extends ChangeNotifier {
       } catch (_) {}
     }
     await platform.keepScreenOn(false);
+    await platform.lowLatencyWifi(false);
     await platform.stopBackground();
     phase = RoomPhase.idle;
     transmitting = false;
@@ -271,6 +340,8 @@ class RoomController extends ChangeNotifier {
         if (m['reason'] == 'bye') {
           final gone = pilots.remove(id);
           _links.remove(id)?.dispose();
+          _dataReady.remove(id);
+          music.onPeerGone(id, left: true);
           _lastOffer.remove(id);
           if (gone != null) feedback.say('${gone.info.name} saiu da sala');
         }
@@ -319,6 +390,10 @@ class RoomController extends ChangeNotifier {
       sendSignal: (msg) => _sig?.send(msg),
     );
     _links[remoteId] = link;
+    link.onData = (m) => _onData(remoteId, link, m);
+    link.onBinary = (b) {
+      if (identical(_links[remoteId], link)) music.onBinary(remoteId, b);
+    };
     link.start(_local!);
     return link;
   }
@@ -405,6 +480,17 @@ class RoomController extends ChangeNotifier {
         }
         view.state = next;
       }
+      // Canal de dados: avisa a música quando abre ou cai para este piloto.
+      final ready = link != null && link.dataReady;
+      if (ready && !identical(_dataReady[id], link)) {
+        _dataReady[id] = link;
+        music.onPeerReady(id);
+      } else if (!ready && _dataReady.remove(id) != null) {
+        music.onPeerGone(id);
+      }
+      view.data = ready;
+      view.rttMs = link?.rttMs ?? -1;
+      view.bufferMs = link?.bufferMs ?? -1;
       if (link != null) {
         view.muted = link.remoteMuted;
         view.talking =
@@ -429,9 +515,17 @@ class RoomController extends ChangeNotifier {
     }
     if (_ticks % 8 == 0) {
       _refreshHelmet();
-      // Conexões novas nascem no volume máximo: reaplica o escolhido.
-      if (volume < 0.999 || deafened) setVolumeSilently();
+      // Conexões novas nascem no volume normal: reaplica o escolhido.
+      if ((volume - 1).abs() > 0.001 || deafened) setVolumeSilently();
+      music.tick();
     }
+    // A música abaixa enquanto alguém fala (inclusive você) e só volta 1,5 s
+    // depois da última voz, para não oscilar entre as palavras.
+    final voice =
+        (transmitting && localLevel >= settings.voxThreshold) ||
+        pilots.values.any((v) => v.talking && v.level > 0.02);
+    if (voice) _duckHold = now.add(const Duration(milliseconds: 1500));
+    music.setDucked(now.isBefore(_duckHold));
     notifyListeners();
   }
 
@@ -465,6 +559,9 @@ class RoomController extends ChangeNotifier {
           if (lvl == null) continue;
           if (r.type == 'inbound-rtp') {
             link.remoteLevel = lvl;
+            final jb = (v['jitterBufferDelay'] as num?)?.toDouble();
+            final n = (v['jitterBufferEmittedCount'] as num?)?.toDouble();
+            if (jb != null && n != null) link.feedJitterBuffer(jb, n);
           } else if (r.type == 'media-source' && !gotLocal) {
             localLevel = lvl;
             gotLocal = true;
@@ -542,9 +639,15 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 0 a 3: até 1 é o volume normal, acima disso o app amplifica a voz dos
+  /// outros (reforço). No Android o reforço também sobe o volume de chamada
+  /// do sistema ao máximo, senão amplificaria um som que o sistema abaixou.
   void setVolume(double v) {
-    volume = v;
+    final wasBoost = volume > 1.001;
+    volume = v.clamp(0.0, 3.0);
+    settings.volume = volume;
     deafened = false;
+    if (volume > 1.001 && !wasBoost) platform.maxCallVolume();
     setVolumeSilently();
     notifyListeners();
   }
@@ -555,6 +658,116 @@ class RoomController extends ChangeNotifier {
       if (t != null) platform.setTrackVolume(t, deafened ? 0 : volume);
     }
   }
+
+  // -------------------------------------------------------- chat e música
+
+  void _onData(String from, PeerLink link, Map<String, dynamic> m) {
+    if (!identical(_links[from], link)) return;
+    final k = '${m['k']}';
+    if (k == 'chat') {
+      _onChat(from, m);
+    } else if (k.startsWith('mu-')) {
+      music.onMessage(from, m);
+    }
+  }
+
+  void _onChat(String from, Map<String, dynamic> m) {
+    final id = '${m['id']}';
+    var text = '${m['text'] ?? ''}'.trim();
+    if (text.isEmpty || chat.any((c) => c.id == id)) return;
+    if (text.length > kMaxChatChars) text = text.substring(0, kMaxChatChars);
+    final info = pilots[from]?.info;
+    final name = info?.name ?? 'Piloto';
+    chat.add(
+      ChatMessage(
+        id: id,
+        fromId: from,
+        name: name,
+        color: info?.color ?? 0,
+        text: text,
+        at: DateTime.now(),
+        mine: false,
+      ),
+    );
+    if (chat.length > 200) chat.removeAt(0);
+    if (!chatOpen) unread++;
+    if (settings.readMessages) {
+      feedback.say('$name disse: $text');
+    } else {
+      feedback.say('Mensagem de $name');
+    }
+    notifyListeners();
+  }
+
+  /// Envia para todos na sala. Retorna false se ninguém pôde receber.
+  bool sendChat(String raw) {
+    var text = raw.trim();
+    if (text.isEmpty) return false;
+    if (text.length > kMaxChatChars) text = text.substring(0, kMaxChatChars);
+    final msg = {'k': 'chat', 'id': randomHex(6), 'text': text};
+    var sent = 0;
+    for (final link in _links.values) {
+      if (link.sendData(msg)) sent++;
+    }
+    if (sent == 0) return false;
+    chat.add(
+      ChatMessage(
+        id: '${msg['id']}',
+        fromId: settings.peerId,
+        name: settings.name,
+        color: settings.colorIndex,
+        text: text,
+        at: DateTime.now(),
+        mine: true,
+      ),
+    );
+    feedback.tick();
+    notifyListeners();
+    return true;
+  }
+
+  void setChatOpen(bool open) {
+    chatOpen = open;
+    if (open && unread != 0) {
+      unread = 0;
+      notifyListeners();
+    }
+  }
+
+  /// Pilotos conectados cujo app é antigo e não recebe chat nem música.
+  List<String> get voiceOnlyPilots => [
+    for (final v in pilots.values)
+      if (v.state == LinkState.connected && !v.data) v.info.name,
+  ];
+
+  void setMusicVolume(double v) {
+    settings.musicVolume = v;
+    music.setVolume(v);
+  }
+
+  Future<Directory> _musicDir() async {
+    final base = await getTemporaryDirectory();
+    final dir = Directory('${base.path}/comboio_musica');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  @override
+  List<String> get dataPeers => [
+    for (final e in _links.entries)
+      if (e.value.dataReady) e.key,
+  ];
+
+  @override
+  bool sendData(String peer, Map<String, dynamic> msg) =>
+      _links[peer]?.sendData(msg) ?? false;
+
+  @override
+  Future<bool> sendBytes(String peer, Uint8List bytes) async =>
+      await _links[peer]?.sendBytes(bytes) ?? false;
+
+  @override
+  int rttMs(String peer) => _links[peer]?.rttMs ?? -1;
 
   String _describe(Object e) {
     final s = e.toString();

@@ -1,12 +1,13 @@
 name: comboio
 description: Intercomunicador por voz para motociclistas, sem internet.
 publish_to: none
-version: 0.1.3+4
+version: 0.2.0+5
 
 environment:
   sdk: ^3.10.0
 
 dependencies:
+  audio_session: ^0.2.4
   crypto: ^3.0.8
   flutter:
     sdk: flutter
@@ -21,6 +22,9 @@ dependencies:
   wakelock_plus: ^1.8.2
 
   material_ui: any
+  file_picker: ^13.4.1
+  path_provider: ^2.1.6
+  just_audio: ^0.10.6
 dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:

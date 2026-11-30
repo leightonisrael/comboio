@@ -143,6 +143,24 @@ class PlatformBridge {
     }
   }
 
+  /// Android: pede ao Wi-Fi o modo de baixa latência (sem economia de
+  /// energia) enquanto a sala está aberta. É a economia de energia do Wi-Fi
+  /// que entrega os pacotes em rajadas e faz a voz atrasar.
+  Future<void> lowLatencyWifi(bool on) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('lowLatencyWifi', {'on': on});
+    } catch (_) {}
+  }
+
+  /// Android: leva o volume de chamada do sistema ao máximo.
+  Future<void> maxCallVolume() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('maxCallVolume');
+    } catch (_) {}
+  }
+
   Future<void> keepScreenOn(bool on) async {
     try {
       await WakelockPlus.toggle(enable: on);

@@ -81,6 +81,17 @@ class Settings extends ChangeNotifier {
   bool get voiceAlerts => _p.getBool('voice') ?? true;
   set voiceAlerts(bool v) => _set('voice', v);
 
+  /// Volume da conversa: 1.0 é o normal, acima disso é reforço (até 3.0).
+  double get volume => (_p.getDouble('volume') ?? 1.0).clamp(0.0, 3.0);
+  set volume(double v) => _set('volume', v);
+
+  double get musicVolume => (_p.getDouble('musicVol') ?? 0.7).clamp(0.0, 1.0);
+  set musicVolume(double v) => _set('musicVol', v);
+
+  /// Ler em voz alta as mensagens de texto que chegam.
+  bool get readMessages => _p.getBool('readMsg') ?? true;
+  set readMessages(bool v) => _set('readMsg', v);
+
   /// PIN das salas criadas neste aparelho.
   String get pin => _p.getString('pin')!;
   void regeneratePin() => _set('pin', randomPin());
