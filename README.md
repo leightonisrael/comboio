@@ -27,7 +27,7 @@ Capacete A ──Bluetooth── Celular A ══ Wi-Fi local (hotspot) ══ C
 
 ## Onde baixar
 
-Versão atual: **0.2.0**. Já está no Google Play; na App Store a análise está em andamento e o link passa a funcionar quando a Apple aprovar.
+Versão atual: **0.2.0**. Disponível no Google Play e na App Store (no iPhone a 0.2.0 está em revisão; a versão publicada é a 0.1.3).
 
 | Loja | Link |
 |---|---|
@@ -62,7 +62,7 @@ O Comboio é gratuito, sem anúncios e de código aberto. Se ele foi útil para 
 | Parte | Situação |
 |---|---|
 | App Android | Testado em aparelho, inclusive só com hotspot e sem nenhuma rede. Em revisão no Google Play. |
-| App iOS | Compilado e enviado pelo GitHub Actions (não há Mac). Testado pelo TestFlight. Em revisão na App Store. |
+| App iOS | Compilado e enviado pelo GitHub Actions (não há Mac). Testado pelo TestFlight. Publicado na App Store. |
 | Sinalização, PIN, retransmissão entre pilotos | Coberta por testes automáticos (`flutter test`). |
 | Alcance e bateria em viagem | Ainda sem medição. Roteiro em `docs/04-testes-e-roadmap.md`. |
 
