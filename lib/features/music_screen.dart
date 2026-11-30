@@ -83,8 +83,11 @@ class _MusicScreenState extends State<MusicScreen> {
               children: [
                 if (old.isNotEmpty) ...[
                   Text(
-                    '${old.join(', ')} usa uma versão antiga do app e não '
-                    'recebe a música.',
+                    old.length == 1
+                        ? '${old.first} usa uma versão antiga do app e não '
+                              'recebe a música.'
+                        : '${old.join(', ')} usam uma versão antiga do app e '
+                              'não recebem a música.',
                     style: Ty.label.copyWith(color: p.warn),
                   ),
                   const SizedBox(height: Sp.md),

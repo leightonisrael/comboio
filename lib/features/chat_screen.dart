@@ -101,8 +101,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       vertical: Sp.sm,
                     ),
                     child: Text(
-                      '${old.join(', ')} usa uma versão antiga do app e não '
-                      'recebe mensagens.',
+                      old.length == 1
+                          ? '${old.first} usa uma versão antiga do app e não '
+                                'recebe mensagens.'
+                          : '${old.join(', ')} usam uma versão antiga do app e '
+                                'não recebem mensagens.',
                       style: Ty.label.copyWith(color: p.warn),
                     ),
                   ),

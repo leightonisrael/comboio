@@ -223,7 +223,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
             const SizedBox(height: Sp.md),
             Text(
-              'Comboio 0.1.3',
+              // O Flutter injeta nome e número da versão na compilação.
+              'Comboio ${const String.fromEnvironment('FLUTTER_BUILD_NAME', defaultValue: '0.2.0')}'
+              '${const bool.hasEnvironment('FLUTTER_BUILD_NUMBER') ? ' (${const String.fromEnvironment('FLUTTER_BUILD_NUMBER')})' : ''}',
               textAlign: TextAlign.center,
               style: Ty.label.copyWith(color: p.textDim),
             ),

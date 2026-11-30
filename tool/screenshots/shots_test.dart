@@ -14,6 +14,7 @@ import 'dart:ui' as ui;
 import 'package:comboio/app.dart';
 import 'package:comboio/core/discovery.dart';
 import 'package:comboio/core/feedback_service.dart';
+import 'package:comboio/core/music_share.dart';
 import 'package:comboio/core/peer_link.dart';
 import 'package:comboio/core/platform_bridge.dart';
 import 'package:comboio/core/protocol.dart';
@@ -21,8 +22,10 @@ import 'package:comboio/core/room_controller.dart';
 import 'package:comboio/core/settings_store.dart';
 import 'package:comboio/design/theme.dart';
 import 'package:comboio/design/tokens.dart';
+import 'package:comboio/features/chat_screen.dart';
 import 'package:comboio/features/guide_screen.dart';
 import 'package:comboio/features/home_screen.dart';
+import 'package:comboio/features/music_screen.dart';
 import 'package:comboio/features/room_screen.dart';
 import 'package:comboio/features/settings_screen.dart';
 import 'package:flutter/rendering.dart';
@@ -226,6 +229,9 @@ void main() {
         ..state = LinkState.connected
         ..everConnected = true
         ..quality = 4
+        ..data = true
+        ..rttMs = 12
+        ..bufferMs = 80
         ..talking = talking
         ..level = talking ? 0.3 : 0;
     }
@@ -315,6 +321,42 @@ void main() {
       settings.mode = TalkMode.open;
       await shot('6-criar-sala', app(const RoomScreen(), room()));
       await shot('7-configuracoes', app(const SettingsScreen(), room()));
+
+      final talk = room(
+        pilots: const [('Léo', 2, false), ('Marina', 3, false)],
+      );
+      final t0 = DateTime(2026, 11, 30, 14, 32);
+      for (final (i, who, color, text) in const [
+        (0, 'Léo', 2, 'Posto a 5 km, alguém precisa abastecer?'),
+        (1, '', 0, 'Preciso abastecer'),
+        (2, 'Marina', 3, 'Paro junto. Tem café lá.'),
+        (3, '', 0, 'Tudo certo'),
+      ]) {
+        talk.chat.add(
+          ChatMessage(
+            id: '$i',
+            fromId: who,
+            name: who.isEmpty ? 'Israel' : who,
+            color: color,
+            text: text,
+            at: t0.add(Duration(minutes: i)),
+            mine: who.isEmpty,
+          ),
+        );
+      }
+      await shot('8-mensagens', app(const ChatScreen(), talk));
+
+      final dj = room(pilots: const [('Léo', 2, false), ('Marina', 3, false)]);
+      dj.music
+        ..dj = settings.peerId
+        ..playing = true
+        ..tracks.addAll([
+          MusicTrack(id: 'aa01', name: 'Estrada Real', size: 1)..path = 'x',
+          MusicTrack(id: 'aa02', name: 'Serra do Rio do Rastro', size: 1)
+            ..path = 'x',
+          MusicTrack(id: 'aa03', name: 'Poeira e Asfalto', size: 1)..path = 'x',
+        ]);
+      await shot('9-musica', app(const MusicScreen(), dj));
     }
   });
 
