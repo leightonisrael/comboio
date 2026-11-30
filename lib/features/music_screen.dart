@@ -272,7 +272,12 @@ class _Transport extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    Widget key(IconData icon, String label, VoidCallback onTap, {bool main = false}) {
+    Widget key(
+      IconData icon,
+      String label,
+      VoidCallback onTap, {
+      bool main = false,
+    }) {
       return Expanded(
         flex: main ? 3 : 2,
         child: Semantics(
@@ -373,7 +378,10 @@ class _TrackRow extends StatelessWidget {
         color: p.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Rd.sm),
-          side: BorderSide(color: cur ? p.accent : p.border, width: cur ? 2 : 1),
+          side: BorderSide(
+            color: cur ? p.accent : p.border,
+            width: cur ? 2 : 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

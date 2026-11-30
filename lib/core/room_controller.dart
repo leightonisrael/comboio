@@ -75,6 +75,7 @@ const kQuickReplies = [
 class RoomController extends ChangeNotifier implements MusicTransport {
   RoomController(this.settings, this.feedback, this.platform) {
     volume = settings.volume;
+    micGain = settings.micGain;
     music = MusicShare(
       selfId: settings.peerId,
       transport: this,
@@ -112,6 +113,15 @@ class RoomController extends ChangeNotifier implements MusicTransport {
   bool transmitting = false;
   double localLevel = 0;
   double volume = 1.0;
+
+  /// Reforço da minha voz (1 a 3). O microfone não é amplificado aqui: o
+  /// valor vai junto com a conexão e o celular de quem ouve aumenta o volume.
+  double micGain = 1.0;
+  final _appliedVolume = <String, double>{};
+
+  /// Nível da minha voz como os outros recebem (0..1), para o medidor.
+  double get sentLevel =>
+      transmitting ? (localLevel * micGain * 2.5).clamp(0.0, 1.0) : 0;
 
   /// Mensagens de texto desta sala (somem ao sair) e quantas não foram lidas.
   final chat = <ChatMessage>[];
@@ -295,6 +305,7 @@ class RoomController extends ChangeNotifier implements MusicTransport {
       await l.dispose();
     }
     _links.clear();
+    _appliedVolume.clear();
     _dataReady.clear();
     _lastOffer.clear();
     pilots.clear();
@@ -459,7 +470,9 @@ class RoomController extends ChangeNotifier implements MusicTransport {
       final id = e.key;
       final view = e.value;
       final link = _links[id];
-      if (beat) link?.heartbeat(tx: transmitting, muted: muted);
+      if (beat) {
+        link?.heartbeat(tx: transmitting, muted: muted, gain: micGain);
+      }
 
       final next = link?.state ?? LinkState.lost;
       final prev = view.state;
@@ -515,10 +528,11 @@ class RoomController extends ChangeNotifier implements MusicTransport {
     }
     if (_ticks % 8 == 0) {
       _refreshHelmet();
-      // Conexões novas nascem no volume normal: reaplica o escolhido.
-      if ((volume - 1).abs() > 0.001 || deafened) setVolumeSilently();
       music.tick();
     }
+    // Conexões novas nascem no volume normal, e o reforço pedido por cada
+    // piloto pode mudar: aplica de novo sempre que o alvo for outro.
+    setVolumeSilently();
     // A música abaixa enquanto alguém fala (inclusive você) e só volta 1,5 s
     // depois da última voz, para não oscilar entre as palavras.
     final voice =
@@ -652,10 +666,25 @@ class RoomController extends ChangeNotifier implements MusicTransport {
     notifyListeners();
   }
 
+  void setMicGain(double v) {
+    micGain = v.clamp(1.0, 3.0);
+    settings.micGain = micGain;
+    notifyListeners();
+  }
+
   void setVolumeSilently() {
-    for (final link in _links.values) {
+    for (final e in _links.entries) {
+      final link = e.value;
       final t = link.remoteTrack;
-      if (t != null) platform.setTrackVolume(t, deafened ? 0 : volume);
+      if (t == null) continue;
+      // O WebRTC aceita ganho de 0 a 10.
+      final want = deafened ? 0.0 : (volume * link.remoteGain).clamp(0.0, 10.0);
+      final key = '${e.key}/${link.sid}/${t.id}';
+      if (_appliedVolume[key] == want) continue;
+      _appliedVolume
+        ..removeWhere((k, _) => k.startsWith('${e.key}/'))
+        ..[key] = want;
+      platform.setTrackVolume(t, want);
     }
   }
 

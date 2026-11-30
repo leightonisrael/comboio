@@ -39,6 +39,10 @@ class PeerLink {
   void Function(Map<String, dynamic> msg)? onData;
   void Function(Uint8List bytes)? onBinary;
 
+  /// Reforço de voz pedido pelo outro lado: quem ouve multiplica o volume
+  /// dele por este valor (1.0 quando ele não pede nada).
+  double remoteGain = 1.0;
+
   /// Recursos anunciados pelo outro lado (0 enquanto não chega heartbeat).
   int remoteCaps = 0;
 
@@ -117,6 +121,10 @@ class PeerLink {
         remoteTx = j['tx'] == true;
         remoteMuted = j['muted'] == true;
         remoteCaps = (j['v'] as num?)?.toInt() ?? 1;
+        remoteGain = (((j['g'] as num?)?.toDouble() ?? 100) / 100).clamp(
+          1.0,
+          3.0,
+        );
         final ts = (j['ts'] as num?)?.toInt();
         if (ts != null) {
           _remoteTs = ts;
@@ -262,7 +270,7 @@ class PeerLink {
     _pending.clear();
   }
 
-  void heartbeat({required bool tx, required bool muted}) {
+  void heartbeat({required bool tx, required bool muted, double gain = 1}) {
     final ch = _ctl;
     if (ch == null || ch.state != RTCDataChannelState.RTCDataChannelOpen) {
       return;
@@ -275,6 +283,7 @@ class PeerLink {
             'tx': tx,
             'muted': muted,
             'v': kLinkCaps,
+            if (gain > 1.001) 'g': (gain * 100).round(),
             'ts': _clock.elapsedMilliseconds,
             if (_remoteTs >= 0) 'echo': _remoteTs,
             if (_remoteTs >= 0)

@@ -10,6 +10,8 @@ import 'chat_screen.dart';
 import 'music_screen.dart';
 import 'settings_screen.dart';
 
+const double _gap = Sp.sm + Sp.xs;
+
 class RoomScreen extends StatelessWidget {
   const RoomScreen({super.key});
 
@@ -93,7 +95,7 @@ class RoomScreen extends StatelessWidget {
                         text: 'FORA DO ALCANCE · reconectando sozinho',
                       ),
                     ],
-                    const SizedBox(height: Sp.md),
+                    const SizedBox(height: _gap),
                     Expanded(
                       child: room.phase == RoomPhase.starting
                           ? Center(
@@ -103,25 +105,10 @@ class RoomScreen extends StatelessWidget {
                           ? _Waiting(room: room)
                           : _PilotArea(pilots: pilots),
                     ),
-                    if (room.phase != RoomPhase.starting) ...[
-                      const SizedBox(height: Sp.md),
-                      _Extras(room: room),
-                    ],
-                    const SizedBox(height: Sp.md),
-                    Rise(
-                      delay: const Duration(milliseconds: 120),
-                      child: _SelfBar(room: room),
-                    ),
-                    const SizedBox(height: Sp.md),
-                    Rise(
-                      delay: const Duration(milliseconds: 200),
-                      child: _VolumeRow(room: room),
-                    ),
-                    const SizedBox(height: Sp.md),
-                    Rise(
-                      delay: const Duration(milliseconds: 280),
-                      child: _Controls(room: room),
-                    ),
+                    const SizedBox(height: _gap),
+                    _SoundPanel(room: room),
+                    const SizedBox(height: _gap),
+                    _Actions(room: room),
                   ],
                 ),
               );
@@ -312,6 +299,8 @@ class _Waiting extends StatelessWidget {
   }
 }
 
+/// Todos os pilotos cabem na tela: um só vira o destaque; em grupo, a grade
+/// divide a altura que sobrou e os cartões encolhem em vez de sair da tela.
 class _PilotArea extends StatelessWidget {
   const _PilotArea({required this.pilots});
 
@@ -319,17 +308,54 @@ class _PilotArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pilots.length == 1) {
-      return Center(
-        child: SingleChildScrollView(child: _PilotHero(view: pilots.first)),
-      );
-    }
-    return GridView.count(
-      crossAxisCount: 2,
-      mainAxisSpacing: Sp.md,
-      crossAxisSpacing: Sp.md,
-      childAspectRatio: 0.95,
-      children: [for (final v in pilots) _PilotCard(view: v)],
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (pilots.length == 1) {
+          return Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _PilotHero(view: pilots.first),
+            ),
+          );
+        }
+        final cols = pilots.length <= 2 ? 1 : 2;
+        final rows = (pilots.length / cols).ceil();
+        final natural = (box.maxHeight - _gap * (rows - 1)) / rows;
+        final h = natural.clamp(76.0, 240.0);
+        final grid = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var r = 0; r < rows; r++) ...[
+              if (r > 0) const SizedBox(height: _gap),
+              SizedBox(
+                height: h,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var c = 0; c < cols; c++)
+                      if (r * cols + c < pilots.length) ...[
+                        if (c > 0) const SizedBox(width: _gap),
+                        Expanded(
+                          child: _PilotCard(
+                            view: pilots[r * cols + c],
+                            tall: h >= 168,
+                            roomy: h >= 200,
+                            wide:
+                                cols == 1 ||
+                                r * cols + c == pilots.length - 1 && c == 0,
+                          ),
+                        ),
+                      ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+        return natural < 76
+            ? SingleChildScrollView(child: grid)
+            : Center(child: grid);
+      },
     );
   }
 }
@@ -340,128 +366,6 @@ String _delayText(PilotView v) {
   if (v.state != LinkState.connected || v.rttMs < 0) return '';
   final net = 'REDE ${v.rttMs} ms';
   return v.bufferMs < 0 ? net : '$net · BUFFER ${v.bufferMs} ms';
-}
-
-/// Atalhos para as mensagens e para a música da sala.
-class _Extras extends StatelessWidget {
-  const _Extras({required this.room});
-
-  final RoomController room;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pal;
-    final music = room.music;
-    final track = music.current;
-    final musicLabel = music.active && track != null
-        ? track.name.toUpperCase()
-        : 'MÚSICA';
-
-    Widget tile({
-      required IconData icon,
-      required String label,
-      required String semantics,
-      required Widget page,
-      required bool lit,
-      int badge = 0,
-    }) {
-      return Expanded(
-        child: Semantics(
-          button: true,
-          label: semantics,
-          child: Material(
-            color: p.surfaceHigh,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Rd.sm),
-              side: lit
-                  ? BorderSide(color: p.accent, width: 2)
-                  : BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => page)),
-              child: SizedBox(
-                height: Touch.min,
-                child: ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.sm + Sp.xs),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          icon,
-                          size: 28,
-                          color: lit ? p.accentText : p.text,
-                        ),
-                        const SizedBox(width: Sp.sm),
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ty.button.copyWith(
-                              color: p.text,
-                              fontSize: 19,
-                            ),
-                          ),
-                        ),
-                        if (badge > 0) ...[
-                          const SizedBox(width: Sp.sm),
-                          Container(
-                            constraints: const BoxConstraints(minWidth: 28),
-                            height: 28,
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: p.accent,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              badge > 99 ? '99+' : '$badge',
-                              style: Ty.label.copyWith(color: p.onAccent),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        tile(
-          icon: Icons.chat_bubble_rounded,
-          label: 'MENSAGENS',
-          semantics: room.unread > 0
-              ? 'Mensagens, ${room.unread} não lidas'
-              : 'Mensagens',
-          page: const ChatScreen(),
-          lit: room.unread > 0,
-          badge: room.unread,
-        ),
-        const SizedBox(width: Sp.md),
-        tile(
-          icon: music.active && music.playing
-              ? Icons.graphic_eq_rounded
-              : Icons.music_note_rounded,
-          label: musicLabel,
-          semantics: music.active
-              ? 'Música da sala: $musicLabel'
-              : 'Música da sala',
-          page: const MusicScreen(),
-          lit: music.active,
-        ),
-      ],
-    );
-  }
 }
 
 ({Color color, String label, double pulse}) _linkLook(Palette p, PilotView v) {
@@ -538,10 +442,7 @@ class _PilotHero extends StatelessWidget {
         ),
         if (_delayText(view).isNotEmpty) ...[
           const SizedBox(height: Sp.xs),
-          Text(
-            _delayText(view),
-            style: Ty.label.copyWith(color: p.textDim),
-          ),
+          Text(_delayText(view), style: Ty.label.copyWith(color: p.textDim)),
         ],
       ],
     );
@@ -549,60 +450,139 @@ class _PilotHero extends StatelessWidget {
 }
 
 class _PilotCard extends StatelessWidget {
-  const _PilotCard({required this.view});
+  const _PilotCard({
+    required this.view,
+    required this.tall,
+    required this.roomy,
+    required this.wide,
+  });
 
   final PilotView view;
+
+  /// Há altura para o desenho em coluna (onda em cima, nome, estado).
+  final bool tall;
+
+  /// Sobra altura também para a linha do atraso.
+  final bool roomy;
+
+  /// O cartão ocupa a largura toda.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final look = _linkLook(p, view);
     final own = pilotColor(view.info.color);
-    return Container(
-      padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(Rd.md),
-        border: Border.all(color: look.color, width: view.talking ? 4 : 2),
+    final name = Text(
+      view.info.name.toUpperCase(),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Ty.title.copyWith(color: p.text),
+    );
+    final status = Text(
+      look.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Ty.label.copyWith(
+        color: look.color,
+        fontSize: tall || wide ? 14 : 12,
       ),
-      child: Column(
+    );
+    final Widget body;
+    if (tall) {
+      body = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           VoiceWave(level: view.level, color: own, active: view.talking),
           const SizedBox(height: Sp.sm),
-          Text(
-            view.info.name.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ty.title.copyWith(color: p.text),
-          ),
+          name,
           const SizedBox(height: Sp.xs),
-          Text(
-            look.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Ty.label.copyWith(color: look.color),
-          ),
+          status,
           const SizedBox(height: Sp.sm),
           LinkBars(quality: view.quality, color: look.color),
-          if (_delayText(view).isNotEmpty) ...[
+          if (roomy && view.rttMs >= 0 && view.bufferMs >= 0) ...[
             const SizedBox(height: Sp.xs),
             Text(
-              _delayText(view),
+              'ATRASO ${view.rttMs ~/ 2 + view.bufferMs} ms',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Ty.label.copyWith(color: p.textDim, fontSize: 12),
             ),
           ],
         ],
+      );
+    } else {
+      body = wide
+          ? Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  child: VoiceWave(
+                    level: view.level,
+                    color: own,
+                    active: view.talking,
+                    height: 32,
+                  ),
+                ),
+                const SizedBox(width: _gap),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [name, status],
+                  ),
+                ),
+                const SizedBox(width: Sp.sm),
+                LinkBars(quality: view.quality, color: look.color),
+              ],
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: own,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(child: name),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(child: status),
+                    const SizedBox(width: Sp.sm),
+                    LinkBars(quality: view.quality, color: look.color),
+                  ],
+                ),
+              ],
+            );
+    }
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: _gap,
+        vertical: tall ? Sp.sm : 5,
       ),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(Rd.md),
+        border: Border.all(color: look.color, width: view.talking ? 4 : 2),
+      ),
+      child: body,
     );
   }
 }
 
-/// Faixa "você": mostra se o seu microfone está indo para os outros.
-class _SelfBar extends StatelessWidget {
-  const _SelfBar({required this.room});
+/// Som da conversa em um painel só: o quanto você ouve os outros e o quanto
+/// a sua voz chega neles, cada um com o seu controle e o seu número.
+class _SoundPanel extends StatelessWidget {
+  const _SoundPanel({required this.room});
 
   final RoomController room;
 
@@ -610,141 +590,217 @@ class _SelfBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final settings = Deps.of(context).settings;
-    final String status;
-    final Color color;
+
+    final String voice;
+    final Color voiceColor;
     if (room.muted) {
-      status = 'MUDO';
-      color = p.danger;
+      voice = 'MUDO';
+      voiceColor = p.danger;
     } else if (room.transmitting) {
-      status = 'TRANSMITINDO';
-      color = p.live;
+      voice = 'TRANSMITINDO';
+      voiceColor = p.live;
     } else {
-      status = room.mode == TalkMode.ptt
+      voice = room.mode == TalkMode.ptt
           ? 'SEGURE PARA FALAR'
           : 'AGUARDANDO VOZ';
-      color = p.textDim;
+      voiceColor = p.textDim;
     }
+    final hearBoost = !room.deafened && room.volume > 1.001;
+    final voiceBoost = room.micGain > 1.001;
+
     return Panel(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Sp.md,
-        vertical: Sp.sm + Sp.xs,
-      ),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(_gap, Sp.sm, _gap, Sp.xs),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              color: pilotColor(settings.colorIndex),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: Sp.sm + Sp.xs),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'VOCÊ · ${settings.name}'.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ty.label.copyWith(color: p.textDim),
-                ),
-                Text(status, style: Ty.title.copyWith(color: color)),
-              ],
-            ),
-          ),
-          VoiceWave(
-            level: room.localLevel,
-            color: pilotColor(settings.colorIndex),
-            active: room.transmitting,
-            height: 36,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VolumeRow extends StatelessWidget {
-  const _VolumeRow({required this.room});
-
-  final RoomController room;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pal;
-    final boost = !room.deafened && room.volume > 1.001;
-    return SizedBox(
-      height: Touch.min,
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: room.deafened
-                ? 'Fone mudo. Toque para voltar a ouvir.'
-                : 'Silenciar o fone',
-            child: Material(
-              color: room.deafened ? p.danger : p.surfaceHigh,
-              borderRadius: BorderRadius.circular(Rd.sm),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: room.toggleDeafen,
-                child: SizedBox(
-                  width: Touch.min,
-                  height: Touch.min,
-                  child: Icon(
-                    room.deafened
-                        ? Icons.volume_off_rounded
-                        : Icons.volume_down_rounded,
-                    size: 30,
-                    color: room.deafened ? p.onAccent : p.text,
+          _SoundRow(
+            title: 'OUVIR OS OUTROS',
+            state: room.deafened ? 'FONE MUDO' : '',
+            stateColor: p.danger,
+            percent: room.deafened ? 0 : (room.volume * 100).round(),
+            boost: hearBoost,
+            leading: Semantics(
+              button: true,
+              label: room.deafened
+                  ? 'Fone mudo. Toque para voltar a ouvir.'
+                  : 'Silenciar o fone',
+              child: Material(
+                color: room.deafened ? p.danger : p.surfaceHigh,
+                borderRadius: BorderRadius.circular(Rd.sm),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: room.toggleDeafen,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(
+                      room.deafened
+                          ? Icons.headset_off_rounded
+                          : Icons.headset_rounded,
+                      size: 26,
+                      color: room.deafened ? p.onAccent : p.text,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          // Até 100% é o volume normal; de 100% a 300% o app amplifica a voz.
-          Expanded(
-            child: Slider(
+            slider: Slider(
               value: room.deafened ? 0 : room.volume,
               min: 0,
               max: 3,
               divisions: 30,
-              activeColor: boost ? p.warn : null,
+              activeColor: hearBoost ? p.warn : null,
               semanticFormatterCallback: (v) =>
-                  'Volume ${(v * 100).round()} por cento',
+                  'Volume dos outros ${(v * 100).round()} por cento',
               onChanged: room.setVolume,
             ),
           ),
-          SizedBox(
-            width: 50,
-            child: Text(
-              room.deafened ? '0%' : '${(room.volume * 100).round()}%',
-              textAlign: TextAlign.center,
-              style: Ty.label.copyWith(color: boost ? p.warn : p.textDim),
+          Divider(height: Sp.sm, thickness: 1, color: p.border),
+          _SoundRow(
+            title: 'MINHA VOZ',
+            state: voice,
+            stateColor: voiceColor,
+            percent: (room.micGain * 100).round(),
+            boost: voiceBoost,
+            // O medidor mostra a sua voz já com o reforço: é o que chega
+            // nos outros.
+            leading: _MicMeter(
+              level: room.sentLevel,
+              color: room.muted ? p.danger : pilotColor(settings.colorIndex),
+              muted: room.muted,
+            ),
+            slider: Slider(
+              value: room.micGain,
+              min: 1,
+              max: 3,
+              divisions: 20,
+              activeColor: voiceBoost ? p.warn : null,
+              semanticFormatterCallback: (v) =>
+                  'Reforço da minha voz ${(v * 100).round()} por cento',
+              onChanged: room.setMicGain,
             ),
           ),
-          Semantics(
-            button: true,
-            label: room.speaker
-                ? 'Alto-falante ligado. Toque para voltar ao capacete.'
-                : 'Ouvir pelo alto-falante do celular',
-            child: Material(
-              color: room.speaker ? p.accent : p.surfaceHigh,
-              borderRadius: BorderRadius.circular(Rd.sm),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: room.toggleSpeaker,
-                child: SizedBox(
-                  width: Touch.min,
-                  height: Touch.min,
-                  child: Icon(
-                    Icons.volume_up_rounded,
-                    size: 30,
-                    color: room.speaker ? p.onAccent : p.text,
+        ],
+      ),
+    );
+  }
+}
+
+class _SoundRow extends StatelessWidget {
+  const _SoundRow({
+    required this.title,
+    required this.state,
+    required this.stateColor,
+    required this.percent,
+    required this.boost,
+    required this.leading,
+    required this.slider,
+  });
+
+  final String title;
+  final String state;
+  final Color stateColor;
+  final int percent;
+  final bool boost;
+  final Widget leading;
+  final Widget slider;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Ty.label.copyWith(color: p.textDim, fontSize: 13),
+                    ),
                   ),
-                ),
+                  if (state.isNotEmpty) ...[
+                    const SizedBox(width: Sp.sm),
+                    Text(
+                      state,
+                      maxLines: 1,
+                      style: Ty.label.copyWith(color: stateColor, fontSize: 13),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: Sp.sm),
+            Text(
+              boost ? 'REFORÇO $percent%' : '$percent%',
+              style: Ty.label.copyWith(
+                color: boost ? p.warn : p.text,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              leading,
+              Expanded(child: slider),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Microfone com medidor: a barra sobe com a voz que está saindo.
+class _MicMeter extends StatelessWidget {
+  const _MicMeter({
+    required this.level,
+    required this.color,
+    required this.muted,
+  });
+
+  final double level;
+  final Color color;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+            size: 26,
+            color: muted ? p.danger : p.text,
+          ),
+          const SizedBox(width: Sp.xs),
+          Container(
+            width: 8,
+            height: 40,
+            alignment: Alignment.bottomCenter,
+            decoration: BoxDecoration(
+              color: p.surfaceHigh,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: AnimatedContainer(
+              duration: Dur.fast,
+              width: 8,
+              height: 40 * level.clamp(0.0, 1.0),
+              decoration: BoxDecoration(
+                color: level > 0.92 ? p.warn : color,
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
           ),
@@ -754,8 +810,9 @@ class _VolumeRow extends StatelessWidget {
   }
 }
 
-class _Controls extends StatelessWidget {
-  const _Controls({required this.room});
+/// Atalhos (modo, mensagens, música, viva-voz) e o botão de silenciar.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.room});
 
   final RoomController room;
 
@@ -767,60 +824,157 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final mute = Expanded(
-      flex: 3,
-      child: BigButton(
-        label: room.muted ? 'Mudo' : 'Silenciar',
-        icon: room.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-        kind: room.muted ? BigButtonKind.danger : BigButtonKind.filled,
-        onPressed: room.toggleMute,
-      ),
-    );
-    final modeButton = Expanded(
-      flex: 2,
-      child: Semantics(
-        button: true,
-        label: 'Modo de fala: ${room.mode.spoken}. Toque para trocar.',
-        child: Material(
-          color: p.surfaceHigh,
-          borderRadius: BorderRadius.circular(Rd.md),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _nextMode,
-            child: SizedBox(
-              height: Touch.primary,
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('MODO', style: Ty.label.copyWith(color: p.textDim)),
-                    Text(
-                      room.mode.label,
-                      style: Ty.button.copyWith(color: p.accentText),
-                    ),
-                  ],
+    final short = MediaQuery.sizeOf(context).height < 760;
+    final music = room.music;
+
+    void open(Widget page) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
+
+    Widget tile({
+      required IconData icon,
+      required String label,
+      required String semantics,
+      required VoidCallback onTap,
+      bool lit = false,
+      int badge = 0,
+      Color? labelColor,
+    }) {
+      return Expanded(
+        child: Semantics(
+          button: true,
+          label: semantics,
+          child: Material(
+            color: lit ? p.accent : p.surfaceHigh,
+            borderRadius: BorderRadius.circular(Rd.sm),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                height: Touch.min,
+                child: ExcludeSemantics(
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 26,
+                            color: lit ? p.onAccent : p.text,
+                          ),
+                          const SizedBox(height: 2),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Ty.label.copyWith(
+                                fontSize: 12,
+                                color: lit
+                                    ? p.onAccent
+                                    : (labelColor ?? p.textDim),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (badge > 0)
+                        Positioned(
+                          top: 6,
+                          right: 8,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 22),
+                            height: 22,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            decoration: BoxDecoration(
+                              color: lit ? p.onAccent : p.accent,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: Text(
+                              badge > 99 ? '99+' : '$badge',
+                              style: Ty.label.copyWith(
+                                fontSize: 12,
+                                color: lit ? p.accent : p.onAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (room.mode == TalkMode.ptt && !room.muted) ...[
-          _PttButton(room: room),
-          const SizedBox(height: Sp.md),
-        ],
         Row(
           children: [
-            modeButton,
-            const SizedBox(width: Sp.md),
-            mute,
+            tile(
+              icon: Icons.record_voice_over_rounded,
+              label: room.mode.label,
+              labelColor: p.accentText,
+              semantics:
+                  'Modo de fala: ${room.mode.spoken}. Toque para trocar.',
+              onTap: _nextMode,
+            ),
+            const SizedBox(width: Sp.sm),
+            tile(
+              icon: Icons.chat_bubble_rounded,
+              label: 'CHAT',
+              semantics: room.unread > 0
+                  ? 'Mensagens, ${room.unread} não lidas'
+                  : 'Mensagens',
+              onTap: () => open(const ChatScreen()),
+              lit: room.unread > 0,
+              badge: room.unread,
+            ),
+            const SizedBox(width: Sp.sm),
+            tile(
+              icon: music.active && music.playing
+                  ? Icons.graphic_eq_rounded
+                  : Icons.music_note_rounded,
+              label: music.active ? 'TOCANDO' : 'MÚSICA',
+              labelColor: music.active ? p.accentText : null,
+              semantics: music.active
+                  ? 'Música da sala: ${music.current?.name ?? ''}'
+                  : 'Música da sala',
+              onTap: () => open(const MusicScreen()),
+            ),
+            const SizedBox(width: Sp.sm),
+            tile(
+              icon: Icons.volume_up_rounded,
+              label: 'VIVA-VOZ',
+              semantics: room.speaker
+                  ? 'Alto-falante ligado. Toque para voltar ao capacete.'
+                  : 'Ouvir pelo alto-falante do celular',
+              onTap: room.toggleSpeaker,
+              lit: room.speaker,
+            ),
           ],
         ),
+        const SizedBox(height: _gap),
+        if (room.mode == TalkMode.ptt && !room.muted)
+          _PttButton(room: room, height: short ? 120 : Touch.ptt),
+        if (room.mode != TalkMode.ptt || room.muted)
+          BigButton(
+            label: room.muted
+                ? 'Mudo · toque para falar'
+                : 'Silenciar microfone',
+            icon: room.muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+            kind: room.muted ? BigButtonKind.danger : BigButtonKind.filled,
+            height: short ? Touch.min : Touch.primary,
+            onPressed: room.toggleMute,
+          ),
       ],
     );
   }
@@ -828,9 +982,10 @@ class _Controls extends StatelessWidget {
 
 /// Segurar para falar. Usa Listener para não soltar com a trepidação do dedo.
 class _PttButton extends StatelessWidget {
-  const _PttButton({required this.room});
+  const _PttButton({required this.room, required this.height});
 
   final RoomController room;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -845,7 +1000,7 @@ class _PttButton extends StatelessWidget {
         onPointerCancel: (_) => room.setPtt(false),
         child: AnimatedContainer(
           duration: Dur.fast,
-          height: Touch.ptt,
+          height: height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: down ? p.live : p.surface,
@@ -858,13 +1013,13 @@ class _PttButton extends StatelessWidget {
               children: [
                 Icon(
                   Icons.mic_rounded,
-                  size: 48,
+                  size: height < 140 ? 32 : 48,
                   color: down ? p.onAccent : p.accentText,
                 ),
-                const SizedBox(height: Sp.sm),
+                SizedBox(height: height < 140 ? Sp.xs : Sp.sm),
                 Text(
                   down ? 'FALANDO' : 'SEGURE PARA FALAR',
-                  style: Ty.headline.copyWith(
+                  style: (height < 140 ? Ty.title : Ty.headline).copyWith(
                     color: down ? p.onAccent : p.text,
                   ),
                 ),

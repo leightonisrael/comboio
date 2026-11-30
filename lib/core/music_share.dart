@@ -183,7 +183,9 @@ class MusicShare {
     if (!isDj) return _request('prev');
     if (tracks.isEmpty) return;
     // Mais de 3 s tocados: volta ao início da mesma faixa.
-    _jump(positionMs > 3000 ? index : (index - 1 + tracks.length) % tracks.length);
+    _jump(
+      positionMs > 3000 ? index : (index - 1 + tracks.length) % tracks.length,
+    );
   }
 
   void playAt(int i) {
@@ -496,9 +498,10 @@ class MusicShare {
     _incoming = null;
     inc.track.received = 0;
     _lastHave = '';
-    inc.sink.close().catchError((_) {}).whenComplete(
-      () => _delete(inc.file.path),
-    );
+    inc.sink
+        .close()
+        .catchError((_) {})
+        .whenComplete(() => _delete(inc.file.path));
   }
 
   // --------------------------------------------------------------- tocador
@@ -595,9 +598,10 @@ class MusicShare {
     final inc = _incoming;
     _incoming = null;
     if (inc != null) {
-      inc.sink.close().catchError((_) {}).whenComplete(
-        () => _delete(inc.file.path),
-      );
+      inc.sink
+          .close()
+          .catchError((_) {})
+          .whenComplete(() => _delete(inc.file.path));
     }
     for (final t in tracks) {
       _delete(t.path);

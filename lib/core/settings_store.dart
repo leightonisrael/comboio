@@ -85,6 +85,10 @@ class Settings extends ChangeNotifier {
   double get volume => (_p.getDouble('volume') ?? 1.0).clamp(0.0, 3.0);
   set volume(double v) => _set('volume', v);
 
+  /// Reforço da minha voz para quem me ouve: 1.0 é o normal, até 3.0.
+  double get micGain => (_p.getDouble('micGain') ?? 1.0).clamp(1.0, 3.0);
+  set micGain(double v) => _set('micGain', v);
+
   double get musicVolume => (_p.getDouble('musicVol') ?? 0.7).clamp(0.0, 1.0);
   set musicVolume(double v) => _set('musicVol', v);
 

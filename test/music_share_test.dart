@@ -168,43 +168,49 @@ void main() {
     expect(b.player!.pos, 30020);
   });
 
-  test('pausar e pular valem para todos, e ouvinte pede em vez de mandar', () async {
-    await a.music.addFiles([
-      await song('um.mp3', 20000),
-      await song('dois.mp3', 20000),
-    ]);
-    await net.settle();
+  test(
+    'pausar e pular valem para todos, e ouvinte pede em vez de mandar',
+    () async {
+      await a.music.addFiles([
+        await song('um.mp3', 20000),
+        await song('dois.mp3', 20000),
+      ]);
+      await net.settle();
 
-    b.music.togglePlay();
-    await net.settle();
-    expect(a.music.playing, isFalse);
-    expect(a.player!.playing, isFalse);
-    expect(c.player!.playing, isFalse);
+      b.music.togglePlay();
+      await net.settle();
+      expect(a.music.playing, isFalse);
+      expect(a.player!.playing, isFalse);
+      expect(c.player!.playing, isFalse);
 
-    c.music.next();
-    await net.settle();
-    for (final n in [a, b, c]) {
-      expect(n.music.index, 1);
-      expect(n.music.current!.name, 'dois');
-      expect(n.player!.playing, isTrue);
-    }
-  });
+      c.music.next();
+      await net.settle();
+      for (final n in [a, b, c]) {
+        expect(n.music.index, 1);
+        expect(n.music.current!.name, 'dois');
+        expect(n.player!.playing, isTrue);
+      }
+    },
+  );
 
-  test('ao fim da faixa o DJ passa para a próxima e para no fim da fila', () async {
-    await a.music.addFiles([
-      await song('um.mp3', 20000),
-      await song('dois.mp3', 20000),
-    ]);
-    await net.settle();
-    a.player!.finish();
-    await net.settle();
-    expect(b.music.index, 1);
-    expect(b.music.playing, isTrue);
-    a.player!.finish();
-    await net.settle();
-    expect(b.music.index, 0);
-    expect(b.music.playing, isFalse);
-  });
+  test(
+    'ao fim da faixa o DJ passa para a próxima e para no fim da fila',
+    () async {
+      await a.music.addFiles([
+        await song('um.mp3', 20000),
+        await song('dois.mp3', 20000),
+      ]);
+      await net.settle();
+      a.player!.finish();
+      await net.settle();
+      expect(b.music.index, 1);
+      expect(b.music.playing, isTrue);
+      a.player!.finish();
+      await net.settle();
+      expect(b.music.index, 0);
+      expect(b.music.playing, isFalse);
+    },
+  );
 
   test('outro piloto assume a música e a fila antiga some', () async {
     await a.music.addFiles([await song('um.mp3', 20000)]);
@@ -235,22 +241,25 @@ void main() {
     expect(c.player!.playing, isTrue);
   });
 
-  test('parar de ouvir só vale para quem pediu; encerrar vale para todos', () async {
-    await a.music.addFiles([await song('um.mp3', 20000)]);
-    await net.settle();
-    b.music.setListening(false);
-    await net.settle();
-    expect(b.player!.playing, isFalse);
-    expect(c.player!.playing, isTrue);
+  test(
+    'parar de ouvir só vale para quem pediu; encerrar vale para todos',
+    () async {
+      await a.music.addFiles([await song('um.mp3', 20000)]);
+      await net.settle();
+      b.music.setListening(false);
+      await net.settle();
+      expect(b.player!.playing, isFalse);
+      expect(c.player!.playing, isTrue);
 
-    final path = c.music.tracks.single.path!;
-    await a.music.stop();
-    await net.settle();
-    for (final n in [a, b, c]) {
-      expect(n.music.active, isFalse);
-    }
-    expect(File(path).existsSync(), isFalse);
-  });
+      final path = c.music.tracks.single.path!;
+      await a.music.stop();
+      await net.settle();
+      for (final n in [a, b, c]) {
+        expect(n.music.active, isFalse);
+      }
+      expect(File(path).existsSync(), isFalse);
+    },
+  );
 
   test('a música abaixa enquanto alguém fala', () async {
     await a.music.addFiles([await song('um.mp3', 20000)]);

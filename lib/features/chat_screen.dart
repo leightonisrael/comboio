@@ -160,7 +160,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    Sp.md,
+                    Sp.sm,
+                    Sp.md,
+                    Sp.md,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
