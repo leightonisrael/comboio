@@ -91,6 +91,17 @@ nav a:hover{color:var(--text)}
 .two li{margin-bottom:8px}
 .card.warn h3::before{background:var(--warn)}
 
+/* apoie */
+.pix{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;margin-top:28px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+.pix img{display:block;width:220px;height:220px;border-radius:12px;background:#fff}
+.pix dl{margin:0}
+.pix dt{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:14px;color:var(--dim)}
+.pix dd{margin:2px 0 16px;font-size:22px;font-weight:700;word-break:break-all}
+.pix .btn{border:0;cursor:pointer}
+.pix .cta{margin-top:0}
+.pix .note{margin-bottom:0}
+@media (max-width:640px){.pix{grid-template-columns:1fr;justify-items:center;text-align:center}.pix .cta{justify-content:center}}
+
 footer{border-top:1px solid var(--border);padding:32px 0 48px;font-size:14px;color:var(--dim)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
 footer a{color:var(--dim)}
@@ -222,6 +233,7 @@ footer a{color:var(--dim)}
       <a href="#como">Como usar</a>
       <a class="opt" href="#recursos">Recursos</a>
       <a class="opt" href="#limites">Limites</a>
+      <a href="#apoie">Apoie</a>
       <a href="privacidade.html">Privacidade</a>
     </nav>
   </header>
@@ -363,12 +375,35 @@ footer a{color:var(--dim)}
   </div>
 </section>
 
+<section id="apoie">
+  <div class="wrap">
+    <div class="eyebrow">Apoie</div>
+    <h2>Gratuito e de código aberto</h2>
+    <p>O Comboio não tem anúncios, assinatura nem versão paga, e o código é público. Se ele já ajudou no seu passeio e você quiser contribuir com as contas de loja e o tempo de desenvolvimento, aceito um Pix de qualquer valor. É totalmente opcional: o app é o mesmo para todo mundo.</p>
+    <div class="pix">
+      <img src="img/pix.png" width="784" height="784" loading="lazy" alt="QR code do Pix para apoiar o Comboio">
+      <div>
+        <dl>
+          <dt>Chave Pix (e-mail)</dt>
+          <dd id="pix-key">inter@leighton.com.br</dd>
+        </dl>
+        <div class="cta">
+          <button class="btn primary" type="button" data-copy="inter@leighton.com.br">Copiar chave</button>
+          <button class="btn ghost" type="button" data-copy="00020126430014br.gov.bcb.pix0121inter@leighton.com.br5204000053039865802BR5920ISRAEL HALL LEIGHTON6006BRASIL62070503***63042E5D">Copiar Pix copia e cola</button>
+        </div>
+        <p class="note">Aponte a câmera do app do seu banco para o QR code, ou copie a chave. Confira o nome Israel Hall Leighton antes de confirmar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <span>Comboio 0.2.0 · © 2026 Israel Leighton</span>
     <span>
       <a href="https://github.com/leightonisrael/comboio">Código no GitHub</a> ·
       <a href="https://github.com/leightonisrael/comboio/issues">Suporte</a> ·
+      <a href="#apoie">Apoie</a> ·
       <a href="privacidade.html">Privacidade</a>
     </span>
   </div>
@@ -376,7 +411,7 @@ footer a{color:var(--dim)}
 
 <script>
 (function(){
-  var els=[].slice.call(document.querySelectorAll('section .eyebrow, section h2, section .wrap > p, section .wrap > h3, .link, .steps li, .card, .shots figure'));
+  var els=[].slice.call(document.querySelectorAll('section .eyebrow, section h2, section .wrap > p, section .wrap > h3, .link, .steps li, .card, .shots figure, .pix'));
   els.forEach(function(e){
     e.classList.add('reveal');
     if(e.matches('.steps li,.card,.shots figure'))e.style.setProperty('--i',[].indexOf.call(e.parentNode.children,e));
@@ -386,6 +421,14 @@ footer a{color:var(--dim)}
   var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}})},{rootMargin:'0px 0px -8% 0px'});
   rs.forEach(function(e){io.observe(e)});
 })();
+[].forEach.call(document.querySelectorAll('[data-copy]'),function(b){
+  b.addEventListener('click',function(){
+    var t=b.getAttribute('data-copy'),old=b.textContent;
+    function ok(){b.textContent='Copiado';setTimeout(function(){b.textContent=old},1600)}
+    function fallback(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(a)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fallback)}else{fallback()}
+  });
+});
 </script>
 </body>
 </html>

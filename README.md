@@ -34,7 +34,7 @@ Versão atual: **0.2.0**. Já está no Google Play; na App Store a análise est�
 | Google Play | https://play.google.com/store/apps/details?id=com.leightonisrael.comboio |
 | App Store | https://apps.apple.com/app/id6840040174 |
 
-## Além da voz (versão 0.2.0, ainda não publicada nas lojas)
+## Além da voz (versão 0.2.0)
 
 - **Volume com reforço:** o controle da sala vai até 300%. Até 100% é o volume normal; acima disso o app amplifica a voz dos outros (pode distorcer).
 - **Mensagens:** texto entre os pilotos da sala, com respostas prontas de um toque. O app lê a mensagem em voz alta no capacete.
@@ -42,6 +42,20 @@ Versão atual: **0.2.0**. Já está no Google Play; na App Store a análise est�
 - **Atraso menor e medido:** buffer de áudio limitado, Wi-Fi sem economia de energia durante a sala (Android) e, embaixo de cada piloto, quanto do atraso vem da rede e do buffer.
 
 Chat e música usam um canal de dados novo. Quem ainda está na 0.1.3 continua conversando por voz, mas não recebe mensagens nem música.
+
+## Apoie o projeto
+
+O Comboio é gratuito, sem anúncios e de código aberto. Se ele foi útil para você e quiser ajudar com as contas de loja e o tempo de desenvolvimento, aceito um Pix de qualquer valor. É opcional: o app é o mesmo para todo mundo.
+
+<p align="center"><img src="store/pix.png" width="220" alt="QR code do Pix para apoiar o Comboio"></p>
+
+- **Chave Pix (e-mail):** `inter@leighton.com.br`
+- **Recebedor:** Israel Hall Leighton
+- **Pix copia e cola:**
+
+```
+00020126430014br.gov.bcb.pix0121inter@leighton.com.br5204000053039865802BR5920ISRAEL HALL LEIGHTON6006BRASIL62070503***63042E5D
+```
 
 ## Estado atual
 
